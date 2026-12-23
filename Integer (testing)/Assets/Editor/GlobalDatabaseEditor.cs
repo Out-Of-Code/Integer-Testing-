@@ -19,7 +19,9 @@ public class GlobalDatabaseEditor : Editor
     {
         string[] guids = AssetDatabase.FindAssets("t:LevelDatabase");
         var levels = new List<LevelDatabase>();
-        var prefabs = new HashSet<GameObject>();
+        var rooms = new HashSet<GameObject>();
+        var furniture = new HashSet<GameObject>();
+        var items = new HashSet<GameObject>();
 
         foreach (string guid in guids)
         {
@@ -28,34 +30,42 @@ public class GlobalDatabaseEditor : Editor
             if (level == null) continue;
 
             levels.Add(level);
-            AddRooms(level.rooms, prefabs);
-            AddRooms(level.sideRooms, prefabs);
+            AddRooms(level.rooms, rooms);
+            AddRooms(level.sideRooms, rooms);
 
             if (level.furniture != null)
                 foreach (var entry in level.furniture)
                     if (entry != null && entry.prefab != null)
-                        prefabs.Add(entry.prefab);
+                        furniture.Add(entry.prefab);
 
             if (level.items != null)
                 foreach (var entry in level.items)
                     if (entry != null && entry.prefab != null)
-                        prefabs.Add(entry.prefab);
+                        items.Add(entry.prefab);
         }
 
         global.levelDatabases = levels;
-        global.uniquePrefabs = new List<GameObject>(prefabs);
+        global.uniqueRooms = new List<GameObject>(rooms);
+        global.uniqueFurniture = new List<GameObject>(furniture);
+        global.uniqueItems = new List<GameObject>(items);
+
+        var all = new HashSet<GameObject>(rooms);
+        all.UnionWith(furniture);
+        all.UnionWith(items);
+        global.uniquePrefabs = new List<GameObject>(all);
+
         EditorUtility.SetDirty(global);
         AssetDatabase.SaveAssets();
 
-        Debug.Log($"Global catalogue rebuilt: {levels.Count} levels, {prefabs.Count} unique prefabs.", global);
+        Debug.Log($"Global catalogue rebuilt: {levels.Count} levels, {rooms.Count} rooms, {furniture.Count} furniture prefabs, {items.Count} item prefabs.", global);
     }
 
-    static void AddRooms(WeightedRoom[] rooms, HashSet<GameObject> prefabs)
+    static void AddRooms(WeightedRoom[] entries, HashSet<GameObject> output)
     {
-        if (rooms == null) return;
+        if (entries == null) return;
 
-        foreach (var entry in rooms)
+        foreach (var entry in entries)
             if (entry != null && entry.room != null)
-                prefabs.Add(entry.room);
+                output.Add(entry.room);
     }
 }
