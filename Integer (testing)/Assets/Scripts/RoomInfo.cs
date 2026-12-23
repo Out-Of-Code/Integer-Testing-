@@ -134,8 +134,14 @@ public class RoomInstance : MonoBehaviour
 
         List<WeightedFurniture> valid = new();
 
+        if (furniturePool == null)
+            return;
+
         foreach (var furniture in furniturePool)
         {
+            if (furniture == null || furniture.prefab == null || furniture.weight <= 0)
+                continue;
+
             bool matchesType =
                 slot.allowedType == FurnitureType.Any ||
                 furniture.type == slot.allowedType;
@@ -163,6 +169,8 @@ public class RoomInstance : MonoBehaviour
         for (int i = 0; i < 3; i++)
         {
             WeightedFurniture chosen = Pick(valid);
+            if (chosen == null)
+                return;
 
             GameObject spawned =
                 Instantiate(
@@ -272,6 +280,9 @@ public class RoomInstance : MonoBehaviour
 
         foreach (var item in list)
             total += item.weight;
+
+        if (total <= 0)
+            return null;
 
         int rand = RunState.Range(GenerationStream.Furniture, 0, total);
 
