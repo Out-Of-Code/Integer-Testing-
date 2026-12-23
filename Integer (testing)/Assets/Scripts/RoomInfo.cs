@@ -17,6 +17,9 @@ public class RoomInstance : MonoBehaviour
     }
     public List<roomPath> paths;
     public List<FurnitureSpawn> furnitureSpawns = new();
+    public List<ItemSpawn> itemSpawns = new();
+
+    public bool generatedItems;
 
     public List<Collider> spawnedFurnitureColliders = new();
 
@@ -36,6 +39,10 @@ public class RoomInstance : MonoBehaviour
 
         furnitureSpawns.AddRange(
             GetComponentsInChildren<FurnitureSpawn>());
+
+        itemSpawns.Clear();
+        itemSpawns.AddRange(
+            GetComponentsInChildren<ItemSpawn>());
 
         entries.Clear();
         exits.Clear();
@@ -121,7 +128,7 @@ public class RoomInstance : MonoBehaviour
         // chance check (skip only optional slots)
         if (!slot.required)
         {
-            if (Random.value > slot.spawnChance)
+            if (RunState.Value(GenerationStream.Furniture) > slot.spawnChance)
                 return;
         }
 
@@ -184,6 +191,78 @@ public class RoomInstance : MonoBehaviour
     }
 
     // =====================================================
+    // ITEM GENERATION
+    // =====================================================
+
+    public void GenerateItems(WeightedItem[] itemPool)
+    {
+        if (generatedItems)
+            return;
+
+        if (itemPool == null || itemPool.Length == 0)
+        {
+            generatedItems = true;
+            return;
+        }
+
+        foreach (ItemSpawn slot in itemSpawns)
+        {
+            if (slot == null || slot.occupied)
+                continue;
+
+            if (!slot.required &&
+                RunState.Value(GenerationStream.Items) > slot.spawnChance)
+                continue;
+
+            List<WeightedItem> valid = new();
+
+            foreach (WeightedItem item in itemPool)
+            {
+                if (item == null || item.prefab == null || item.weight <= 0)
+                    continue;
+
+                if ((slot.allowedTypes & item.type) != 0)
+                    valid.Add(item);
+            }
+
+            if (valid.Count == 0)
+            {
+                if (slot.required)
+                    Debug.LogWarning($"Required item missing for spawn point in {name}");
+
+                continue;
+            }
+
+            int totalWeight = 0;
+            foreach (WeightedItem item in valid)
+                totalWeight += item.weight;
+
+            int roll = RunState.Range(GenerationStream.Items, 0, totalWeight);
+
+            WeightedItem chosen = valid[0];
+            foreach (WeightedItem item in valid)
+            {
+                roll -= item.weight;
+                if (roll < 0)
+                {
+                    chosen = item;
+                    break;
+                }
+            }
+
+            Instantiate(
+                chosen.prefab,
+                slot.transform.position,
+                slot.transform.rotation,
+                slot.transform);
+
+            slot.occupied = true;
+        }
+
+        generatedItems = true;
+    }
+
+    // =====================================================
     // WEIGHTED PICK
     // =====================================================
 
@@ -194,7 +273,7 @@ public class RoomInstance : MonoBehaviour
         foreach (var item in list)
             total += item.weight;
 
-        int rand = Random.Range(0, total);
+        int rand = RunState.Range(GenerationStream.Furniture, 0, total);
 
         foreach (var item in list)
         {
