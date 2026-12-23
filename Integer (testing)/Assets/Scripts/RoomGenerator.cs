@@ -32,6 +32,8 @@ public enum FurnitureType
 public class WeightedRoom
 {
     public GameObject room;
+    public int level = 1;
+    public RoomLootType lootRoomType = RoomLootType.Normal;
 
     [Min(1)]
     public int weight = 1;
@@ -74,7 +76,14 @@ class GenerationNode
 {
     public List<WeightedRoom> triedRooms = new();
 }
-
+public enum RoomLootType
+{
+    Midroom,
+    Endroom,
+    Normal,
+    Startroom,
+    
+}
 public class RoomGenerator : MonoBehaviour
 {
     // =====================================================
@@ -519,6 +528,7 @@ public class RoomGenerator : MonoBehaviour
                 roomInstance.unusedExits.Add(e);
             }
         }
+        roomInstance.RoomInfo = data;
 
         if (entry == null || exit.exitPoint == null)
         {

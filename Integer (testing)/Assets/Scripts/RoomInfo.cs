@@ -2,6 +2,7 @@ using UnityEngine;
 using System.Collections.Generic;
 public class RoomInstance : MonoBehaviour
 {
+    public WeightedRoom RoomInfo;
     [System.Serializable]
     public class roomPath
     {
