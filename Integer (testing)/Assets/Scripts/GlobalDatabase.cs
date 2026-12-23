@@ -4,6 +4,9 @@ using UnityEngine;
 [CreateAssetMenu(fileName = "GlobalDatabase", menuName = "Integer/Global Database")]
 public class GlobalDatabase : ScriptableObject
 {
-    [HideInInspector] public List<LevelDatabase> levelDatabases = new();
-    [HideInInspector] public List<GameObject> uniquePrefabs = new();
+    public List<LevelDatabase> levelDatabases = new();
+    public List<GameObject> uniqueRooms = new();
+    public List<GameObject> uniqueFurniture = new();
+    public List<GameObject> uniqueItems = new();
+    public List<GameObject> uniquePrefabs = new();
 }
