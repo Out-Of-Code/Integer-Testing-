@@ -700,6 +700,7 @@ void Commit(
 
     foreach (RoomInstance.ExitData exit in roomInstance.exits)
     {
+        print("Door generation");
         if (exit.doorSlot == null)
             continue;
 
@@ -723,6 +724,7 @@ void Commit(
 
     if (roomInstance != null)
     {
+        print("Generating shit");
         roomInstance.GenerateFurniture(FurniturePool);
         roomInstance.GenerateItems(ItemPool);
     }

@@ -1471,6 +1471,7 @@ MonoBehaviour:
   SideRoomDoorPrefab: {fileID: 1803904338828341667, guid: 1a23f19e332de63478953f4bba63ea3d, type: 3}
   blockedDoorPrefabs:
   - {fileID: 1803904338828341667, guid: 2c56f8e04e41c184faac50a59f1c65c9, type: 3}
+  database: {fileID: 11400000, guid: 52536dcd0f4a117408b04953128d08bf, type: 2}
   Furniture:
   - prefab: {fileID: 1343707822989843365, guid: 6cd3a6a0dc2e6c042b3be8c99bf5112b, type: 3}
     weight: 1
