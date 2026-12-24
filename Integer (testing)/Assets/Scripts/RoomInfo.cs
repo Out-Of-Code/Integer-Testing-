@@ -39,22 +39,6 @@ public class RoomInstance : MonoBehaviour
 
         furnitureSpawns.AddRange(
             GetComponentsInChildren<FurnitureSpawn>());
-
-        itemSpawns.Clear();
-        itemSpawns.AddRange(
-            GetComponentsInChildren<ItemSpawn>(true));
-        Debug.Log($"Room: {name} | Found: {itemSpawns.Count}");
-
-        foreach (Transform child in GetComponentsInChildren<Transform>(true))
-        {
-            ItemSpawn spawn = child.GetComponent<ItemSpawn>();
-
-            if (spawn != null)
-                Debug.Log($"ItemSpawn found on: {child.name}", child.gameObject);
-        }
-        Debug.Log($"Found {itemSpawns.Count} item spawn points in {name}");
-        Debug.Log("Room children: " + GetComponentsInChildren<Transform>(true).Length);
-        Debug.Log("ItemSpawn components: " + FindObjectsByType<ItemSpawn>(FindObjectsSortMode.None).Length);
         entries.Clear();
         exits.Clear();
 
@@ -215,33 +199,20 @@ public class RoomInstance : MonoBehaviour
 
     public void GenerateItems(WeightedItem[] itemPool)
     {
-        Debug.Log("A: Entered GenerateItems");
-
-        Debug.Log("B: generatedItems = " + generatedItems);
-
-        generatedItems = false;
-
-        Debug.Log("C: Forced generatedItems false");
-
         if (generatedItems)
             return;
 
-        Debug.Log("D: Passed generatedItems check");
-        
-        Debug.Log("E: Checking item pool");
-        Debug.Log("Item pool null? " + (itemPool == null));
-        Debug.Log("Item pool length: " + (itemPool?.Length ?? -1));
-
         if (itemPool == null || itemPool.Length == 0)
         {
-            print("Nothing found");
             generatedItems = true;
             return;
         }
-        Debug.Log("Item spawn points found: " + itemSpawns.Count);
+        itemSpawns.Clear();
+        itemSpawns.AddRange(
+            GetComponentsInChildren<ItemSpawn>(true));
+        Debug.Log($"Found {itemSpawns.Count} ItemSpawn components after furniture generation.");
         foreach (ItemSpawn slot in itemSpawns)
         {
-            print("Looking at " + slot.name);
             if (slot == null || slot.occupied)
                 continue;
 
@@ -285,7 +256,7 @@ public class RoomInstance : MonoBehaviour
                 }
             }
 
-            Instantiate(
+            GameObject spawned = Instantiate(
                 chosen.prefab,
                 slot.transform.position,
                 slot.transform.rotation,
