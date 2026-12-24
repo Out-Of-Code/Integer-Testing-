@@ -100,6 +100,10 @@ public class RoomGenerator : MonoBehaviour
     public GameObject SideRoomDoorPrefab;
     public GameObject[] blockedDoorPrefabs;
     
+    [Header("Level Database")]
+    public LevelDatabase database;
+
+    [Header("Legacy Pools (used when no database is assigned)")]
     public WeightedFurniture[] Furniture;
 
     public GameObject PlayerPrefab;
@@ -132,6 +136,22 @@ public class RoomGenerator : MonoBehaviour
     }
     
     public int playerRoomIndex = 0;
+
+    // =====================================================
+    // DATABASE POOLS
+    // =====================================================
+
+    WeightedRoom[] RoomPool =>
+        database != null && database.rooms != null ? database.rooms : rooms;
+
+    WeightedRoom[] SideRoomPool =>
+        database != null && database.sideRooms != null ? database.sideRooms : sideRooms;
+
+    WeightedFurniture[] FurniturePool =>
+        database != null && database.furniture != null ? database.furniture : Furniture;
+
+    WeightedItem[] ItemPool =>
+        database != null && database.items != null ? database.items : null;
 
     // =====================================================
     // INTERNAL
@@ -386,7 +406,6 @@ public class RoomGenerator : MonoBehaviour
                 }
             }
 
-            RunState.Value();
             yield return null;
 
             if (settings.cooldown > 0f)
@@ -440,7 +459,7 @@ public class RoomGenerator : MonoBehaviour
 
     bool TryPlaceWithMemory()
     {
-        foreach (var room in rooms)
+        foreach (var room in RoomPool)
         {
             if (room.spawnAtRoom == roomHistory.Count + 1)
             {
@@ -516,7 +535,7 @@ public class RoomGenerator : MonoBehaviour
 
         RoomInstance.ExitData exit =
             roomInstance.exits[
-                Random.Range(0, roomInstance.exits.Count)];
+                RunState.Range(GenerationStream.Rooms, 0, roomInstance.exits.Count)];
 
         roomInstance.chosenExit = exit;
         roomInstance.unusedExits.Clear();
@@ -681,6 +700,7 @@ void Commit(
 
     foreach (RoomInstance.ExitData exit in roomInstance.exits)
     {
+        print("Door generation");
         if (exit.doorSlot == null)
             continue;
 
@@ -689,7 +709,7 @@ void Commit(
 
         GameObject prefab =
             blockedDoorPrefabs[
-                Random.Range(0, blockedDoorPrefabs.Length)];
+                RunState.Range(GenerationStream.Rooms, 0, blockedDoorPrefabs.Length)];
 
         Instantiate(
             prefab,
@@ -704,7 +724,9 @@ void Commit(
 
     if (roomInstance != null)
     {
-        roomInstance.GenerateFurniture(Furniture);
+        print("Generating shit");
+        roomInstance.GenerateFurniture(FurniturePool);
+        roomInstance.GenerateItems(ItemPool);
     }
 
     // =====================================================
@@ -754,13 +776,13 @@ void GenerateSideRooms(
             continue;
 
         // chance gate
-        if (Random.value > 0.35f)
+        if (RunState.Value(GenerationStream.Rooms) > 0.35f)
             continue;
 
-        if (sideRooms == null || sideRooms.Length == 0)
+        if (SideRoomPool == null || SideRoomPool.Length == 0)
             return;
         WeightedRoom chosen =
-            sideRooms[Random.Range(0, sideRooms.Length)];
+            SideRoomPool[RunState.Range(GenerationStream.Rooms, 0, SideRoomPool.Length)];
 
         GameObject obj =
             Instantiate(chosen.room);
@@ -808,7 +830,8 @@ void GenerateSideRooms(
         });
 
         // furniture
-        sideInstance.GenerateFurniture(Furniture);
+        sideInstance.GenerateFurniture(FurniturePool);
+        sideInstance.GenerateItems(ItemPool);
 
         // side doors (always blocked/openable separately)
         foreach (var sideExit in sideInstance.exits)
@@ -929,7 +952,7 @@ void GenerateSideRooms(
         
         List<WeightedRoom> valid = new();
 
-        foreach (var room in rooms)
+        foreach (var room in RoomPool)
         {
             // forced room only
 
@@ -1021,7 +1044,7 @@ void GenerateSideRooms(
         foreach (var r in list)
             total += r.weight;
 
-        int rand = RunState.Range(0, total);
+        int rand = RunState.Range(GenerationStream.Rooms, 0, total);
 
         foreach (var r in list)
         {
@@ -1045,7 +1068,7 @@ void GenerateSideRooms(
             .Replace("(Clone)", "")
             .Trim();
 
-        foreach (var r in rooms)
+        foreach (var r in RoomPool)
         {
             if (r.room.name == clean)
                 return r;
