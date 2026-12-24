@@ -28,6 +28,7 @@ public enum FurnitureType
     Cabinet,
     Table
 }
+
 [System.Serializable]
 public class WeightedRoom
 {
@@ -35,18 +36,17 @@ public class WeightedRoom
     public int level = 1;
     public RoomLootType lootRoomType = RoomLootType.Normal;
 
-    [Min(1)]
-    public int weight = 1;
+    [Min(1)] public int weight = 1;
 
     public bool canRepeat = true;
 
     public moveDirection direction;
 
-    [Tooltip("-1 = normal spawning")]
-    public int spawnAtRoom = -1;
+    [Tooltip("-1 = normal spawning")] public int spawnAtRoom = -1;
 
     public float heightChange;
 }
+
 [System.Serializable]
 public class WeightedFurniture
 {
@@ -56,6 +56,7 @@ public class WeightedFurniture
 
     public FurnitureType type;
 }
+
 [System.Serializable]
 public class GameSettings
 {
@@ -72,69 +73,65 @@ public class GameSettings
     public bool autoOpenDoors;
     public bool enableInteractHighlight;
 }
+
 class GenerationNode
 {
     public List<WeightedRoom> triedRooms = new();
 }
+
 public enum RoomLootType
 {
     Midroom,
     Endroom,
     Normal,
     Startroom,
-    
 }
+
 public class RoomGenerator : MonoBehaviour
 {
     // =====================================================
     // INSPECTOR
     // =====================================================
 
-    [Header("Rooms")]
-    public WeightedRoom[] rooms;
+    [Header("Rooms")] public WeightedRoom[] rooms;
     public WeightedRoom[] sideRooms;
-    
-    [Header("Doors")]
-    [Tooltip("lmao rooms & doors")]
+
+    [Header("Doors")] [Tooltip("lmao rooms & doors")]
     public GameObject regularDoorPrefab;
+
     public GameObject SideRoomDoorPrefab;
     public GameObject[] blockedDoorPrefabs;
-    
-    [Header("Level Database")]
-    public LevelDatabase database;
+
+    [Header("Level Database")] public LevelDatabase database;
 
     [Header("Legacy Pools (used when no database is assigned)")]
     public WeightedFurniture[] Furniture;
 
     public GameObject PlayerPrefab;
-    [Header("Chunk Generation")]
-    public int roomsPerChunk = 100;
+    [Header("Chunk Generation")] public int roomsPerChunk = 100;
 
-    [Header("Performance")]
-    public int operationsPerFrame = 25;
+    [Header("Performance")] public int operationsPerFrame = 25;
 
     [Tooltip("Optional slowdown between frames")]
     public float cooldown = 0f;
 
-    [Header("Debug")]
-    public bool verboseLogging = false;
+    [Header("Debug")] public bool verboseLogging = false;
 
     public bool debugDisableAllRules = false;
 
     public bool debugAllowCollisions = false;
-    
-    [Header("Seed Debug")]
-    public bool useSeededRun;
+
+    [Header("Seed Debug")] public bool useSeededRun;
     public int debugSeed;
-    
+
     public GameSettings settings;
-    
+
     [ContextMenu("Generate With Seed")]
     void GenerateWithSeed()
     {
         StartSeededRun(settings.seed);
     }
-    
+
     public int playerRoomIndex = 0;
 
     // =====================================================
@@ -167,6 +164,7 @@ public class RoomGenerator : MonoBehaviour
             ? roomHistory[playerRoomIndex]
             : null;
     }
+
     class PlacedRoom
     {
         public GameObject obj;
@@ -203,9 +201,9 @@ public class RoomGenerator : MonoBehaviour
     bool rulesOriginallyDisabled;
 
     int targetRoomCount;
-    
+
     int globalRoomIndex;
-    
+
     public int currentSeed;
 
     public SPRINTController nodeController;
@@ -225,6 +223,7 @@ public class RoomGenerator : MonoBehaviour
         if (nodeController == null)
             nodeController = FindObjectOfType<SPRINTController>();
     }
+
     public void StartGeneration()
     {
         int seedToUse;
@@ -358,7 +357,7 @@ public class RoomGenerator : MonoBehaviour
 
         generationRoutine =
             StartCoroutine(GenerationLoop());
-        
+
         nodeController.ResetState();
 
         Log("HARD RESET");
@@ -547,6 +546,7 @@ public class RoomGenerator : MonoBehaviour
                 roomInstance.unusedExits.Add(e);
             }
         }
+
         roomInstance.RoomInfo = data;
 
         if (entry == null || exit.exitPoint == null)
@@ -638,215 +638,217 @@ public class RoomGenerator : MonoBehaviour
     // COMMIT
     // =====================================================
 
-void Commit(
-    GameObject obj,
-    WeightedRoom data,
-    RoomInstance roomInstance)
-{
-    roomHistory.Add(obj);
-
-    globalRoomIndex++;
-
-    // =====================================================
-    // CORE STATE UPDATE
-    // =====================================================
-
-    lastExit = roomInstance.chosenExit.exitPoint;
-    lastRoomData = data;
-
-    ApplyDirection(data.direction);
-
-    heightBalance += Mathf.RoundToInt(data.heightChange);
-
-    RoomBounds rb =
-        obj.GetComponent<RoomBounds>();
-
-    placedRooms.Add(new PlacedRoom
+    void Commit(
+        GameObject obj,
+        WeightedRoom data,
+        RoomInstance roomInstance)
     {
-        obj = obj,
-        data = data,
-        bounds = rb.GetWorldBounds()
-    });
+        roomHistory.Add(obj);
 
-    // =====================================================
-    // SIDE ROOMS (they consume exits)
-    // =====================================================
+        globalRoomIndex++;
 
-    HashSet<RoomInstance.ExitData> usedExits = new();
+        // =====================================================
+        // CORE STATE UPDATE
+        // =====================================================
 
-    GenerateSideRooms(obj, roomInstance, usedExits);
+        lastExit = roomInstance.chosenExit.exitPoint;
+        lastRoomData = data;
 
-    usedExits.Add(roomInstance.chosenExit);
+        ApplyDirection(data.direction);
 
-    // =====================================================
-    // MAIN PATH DOOR
-    // =====================================================
+        heightBalance += Mathf.RoundToInt(data.heightChange);
 
-    if (roomInstance.chosenExit.doorSlot != null)
-    {
-        door = Instantiate(
-            regularDoorPrefab,
-            roomInstance.chosenExit.doorSlot.transform.position,
-            roomInstance.chosenExit.doorSlot.transform.rotation,
-            roomInstance.chosenExit.doorSlot.transform);
-        door.GetComponentInParent<Door>().roomIndex = globalRoomIndex;
-    }
-
-    usedExits.Add(roomInstance.chosenExit);
-
-    // =====================================================
-    // BLOCKED DOORS (only truly unused exits)
-    // =====================================================
-
-    foreach (RoomInstance.ExitData exit in roomInstance.exits)
-    {
-        print("Door generation");
-        if (exit.doorSlot == null)
-            continue;
-
-        if (usedExits.Contains(exit))
-            continue;
-
-        GameObject prefab =
-            blockedDoorPrefabs[
-                RunState.Range(GenerationStream.Rooms, 0, blockedDoorPrefabs.Length)];
-
-        Instantiate(
-            prefab,
-            exit.doorSlot.transform.position,
-            exit.doorSlot.transform.rotation,
-            exit.doorSlot.transform);
-    }
-
-    // =====================================================
-    // FURNITURE
-    // =====================================================
-
-    if (roomInstance != null)
-    {
-        print("Generating shit");
-        roomInstance.GenerateFurniture(FurniturePool);
-        roomInstance.GenerateItems(ItemPool);
-    }
-
-    // =====================================================
-    // LABELS
-    // =====================================================
-
-    DoorLabel[] labels =
-        obj.GetComponentsInChildren<DoorLabel>();
-
-    foreach (DoorLabel label in labels)
-    {
-        label.SetNumber(roomHistory.Count);
-    }
-
-    // =====================================================
-    // CONTROLLER HOOK
-    // =====================================================
-
-    if (nodeController != null)
-    {
-        nodeController.OnRoomGenerated(globalRoomIndex);
-    }
-
-    // =====================================================
-    // DOOR STATE TAGGING
-    // =====================================================
-
-    Door[] doors = obj.GetComponentsInChildren<Door>();
-
-    foreach (var d in doors)
-    {
-        d.roomIndex = globalRoomIndex;
-    }
-}
-void GenerateSideRooms(
-    GameObject parentObj,
-    RoomInstance parentRoom,
-    HashSet<RoomInstance.ExitData> usedExits)
-{
-    foreach (RoomInstance.ExitData exit in parentRoom.unusedExits)
-    {
-        if (exit.exitPoint == null)
-            continue;
-
-        // already used by main path or another side room
-        if (usedExits.Contains(exit))
-            continue;
-
-        // chance gate
-        if (RunState.Value(GenerationStream.Rooms) > 0.35f)
-            continue;
-
-        if (SideRoomPool == null || SideRoomPool.Length == 0)
-            return;
-        WeightedRoom chosen =
-            SideRoomPool[RunState.Range(GenerationStream.Rooms, 0, SideRoomPool.Length)];
-
-        GameObject obj =
-            Instantiate(chosen.room);
-        obj.transform.SetParent(parentObj.transform);
-        RoomInstance sideInstance =
-            obj.GetComponent<RoomInstance>();
-
-        if (sideInstance == null || sideInstance.entries.Count == 0)
-        {
-            Destroy(obj);
-            continue;
-        }
-
-        Transform entry = sideInstance.entries[0];
-
-        // align to exit
-        obj.transform.rotation =
-            exit.exitPoint.rotation *
-            Quaternion.Inverse(entry.localRotation);
-
-        obj.transform.position +=
-            exit.exitPoint.position -
-            entry.position;
-
-        Physics.SyncTransforms();
-
-        // collision check
-        if (!Validate(obj))
-        {
-            Destroy(obj);
-            continue;
-        }
-
-        // mark this exit as consumed
-        usedExits.Add(exit);
-
-        // register placement (IMPORTANT: reuse same system)
-        RoomBounds rb = obj.GetComponent<RoomBounds>();
+        RoomBounds rb =
+            obj.GetComponent<RoomBounds>();
 
         placedRooms.Add(new PlacedRoom
         {
             obj = obj,
-            data = chosen,
+            data = data,
             bounds = rb.GetWorldBounds()
         });
 
-        // furniture
-        sideInstance.GenerateFurniture(FurniturePool);
-        sideInstance.GenerateItems(ItemPool);
+        // =====================================================
+        // SIDE ROOMS (they consume exits)
+        // =====================================================
 
-        // side doors (always blocked/openable separately)
-        foreach (var sideExit in sideInstance.exits)
+        HashSet<RoomInstance.ExitData> usedExits = new();
+
+        GenerateSideRooms(obj, roomInstance, usedExits);
+
+        usedExits.Add(roomInstance.chosenExit);
+
+        // =====================================================
+        // MAIN PATH DOOR
+        // =====================================================
+
+        if (roomInstance.chosenExit.doorSlot != null)
         {
-            if (sideExit.doorSlot == null)
+            door = Instantiate(
+                regularDoorPrefab,
+                roomInstance.chosenExit.doorSlot.transform.position,
+                roomInstance.chosenExit.doorSlot.transform.rotation,
+                roomInstance.chosenExit.doorSlot.transform);
+            door.GetComponentInParent<Door>().roomIndex = globalRoomIndex;
+        }
+
+        usedExits.Add(roomInstance.chosenExit);
+
+        // =====================================================
+        // BLOCKED DOORS (only truly unused exits)
+        // =====================================================
+
+        foreach (RoomInstance.ExitData exit in roomInstance.exits)
+        {
+            print("Door generation");
+            if (exit.doorSlot == null)
                 continue;
 
+            if (usedExits.Contains(exit))
+                continue;
+
+            GameObject prefab =
+                blockedDoorPrefabs[
+                    RunState.Range(GenerationStream.Rooms, 0, blockedDoorPrefabs.Length)];
+
             Instantiate(
-                SideRoomDoorPrefab,
-                sideExit.doorSlot.transform.position,
-                sideExit.doorSlot.transform.rotation,
-                sideExit.doorSlot.transform);
+                prefab,
+                exit.doorSlot.transform.position,
+                exit.doorSlot.transform.rotation,
+                exit.doorSlot.transform);
+        }
+
+        // =====================================================
+        // FURNITURE
+        // =====================================================
+
+        if (roomInstance != null)
+        {
+            print("Generating shit");
+            roomInstance.GenerateFurniture(FurniturePool);
+            roomInstance.GenerateItems(ItemPool);
+        }
+
+        // =====================================================
+        // LABELS
+        // =====================================================
+
+        DoorLabel[] labels =
+            obj.GetComponentsInChildren<DoorLabel>();
+
+        foreach (DoorLabel label in labels)
+        {
+            label.SetNumber(roomHistory.Count);
+        }
+
+        // =====================================================
+        // CONTROLLER HOOK
+        // =====================================================
+
+        if (nodeController != null)
+        {
+            nodeController.OnRoomGenerated(globalRoomIndex);
+        }
+
+        // =====================================================
+        // DOOR STATE TAGGING
+        // =====================================================
+
+        Door[] doors = obj.GetComponentsInChildren<Door>();
+
+        foreach (var d in doors)
+        {
+            d.roomIndex = globalRoomIndex;
         }
     }
-}
+
+    void GenerateSideRooms(
+        GameObject parentObj,
+        RoomInstance parentRoom,
+        HashSet<RoomInstance.ExitData> usedExits)
+    {
+        foreach (RoomInstance.ExitData exit in parentRoom.unusedExits)
+        {
+            if (exit.exitPoint == null)
+                continue;
+
+            // already used by main path or another side room
+            if (usedExits.Contains(exit))
+                continue;
+
+            // chance gate
+            if (RunState.Value(GenerationStream.Rooms) > 0.35f)
+                continue;
+
+            if (SideRoomPool == null || SideRoomPool.Length == 0)
+                return;
+            WeightedRoom chosen =
+                SideRoomPool[RunState.Range(GenerationStream.Rooms, 0, SideRoomPool.Length)];
+
+            GameObject obj =
+                Instantiate(chosen.room);
+            obj.transform.SetParent(parentObj.transform);
+            RoomInstance sideInstance =
+                obj.GetComponent<RoomInstance>();
+
+            if (sideInstance == null || sideInstance.entries.Count == 0)
+            {
+                Destroy(obj);
+                continue;
+            }
+
+            Transform entry = sideInstance.entries[0];
+
+            // align to exit
+            obj.transform.rotation =
+                exit.exitPoint.rotation *
+                Quaternion.Inverse(entry.localRotation);
+
+            obj.transform.position +=
+                exit.exitPoint.position -
+                entry.position;
+
+            Physics.SyncTransforms();
+
+            // collision check
+            if (!Validate(obj))
+            {
+                Destroy(obj);
+                continue;
+            }
+
+            // mark this exit as consumed
+            usedExits.Add(exit);
+
+            // register placement (IMPORTANT: reuse same system)
+            RoomBounds rb = obj.GetComponent<RoomBounds>();
+
+            placedRooms.Add(new PlacedRoom
+            {
+                obj = obj,
+                data = chosen,
+                bounds = rb.GetWorldBounds()
+            });
+
+            // furniture
+            sideInstance.GenerateFurniture(FurniturePool);
+            sideInstance.GenerateItems(ItemPool);
+
+            // side doors (always blocked/openable separately)
+            foreach (var sideExit in sideInstance.exits)
+            {
+                if (sideExit.doorSlot == null)
+                    continue;
+
+                Instantiate(
+                    SideRoomDoorPrefab,
+                    sideExit.doorSlot.transform.position,
+                    sideExit.doorSlot.transform.rotation,
+                    sideExit.doorSlot.transform);
+            }
+        }
+    }
+
     public void OnDoorOpened(int roomIndex)
     {
         playerRoomIndex = Mathf.Max(playerRoomIndex, roomIndex);
@@ -947,9 +949,9 @@ void GenerateSideRooms(
 
         return roomHistory[index];
     }
+
     List<WeightedRoom> GetValidRooms()
     {
-        
         List<WeightedRoom> valid = new();
 
         foreach (var room in RoomPool)
@@ -1065,8 +1067,8 @@ void GenerateSideRooms(
     {
         string clean =
             obj.name
-            .Replace("(Clone)", "")
-            .Trim();
+                .Replace("(Clone)", "")
+                .Trim();
 
         foreach (var r in RoomPool)
         {
@@ -1185,6 +1187,7 @@ void GenerateSideRooms(
 
         return roomHistory[^1];
     }
+
     public void StartSeededRun(int seed)
     {
         settings.useSeededRun = true;
@@ -1197,14 +1200,17 @@ void GenerateSideRooms(
 
         GenerateNextChunk();
     }
+
     public int GetCurrentSeed()
     {
         return RunState.Seed;
     }
+
     public string GetSeedString()
     {
         return RunState.Seed.ToString();
     }
+
     void ReindexRooms()
     {
         globalRoomIndex = 0;
